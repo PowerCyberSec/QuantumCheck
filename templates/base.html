@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}QuantumCheck{% endblock %}</title>
+  <style>
+    :root{color-scheme:dark;--fundo:#0b1220;--painel:#111c2e;--borda:#26364d;--texto:#e7edf5;--suave:#9aabc0;--verde:#38c98b;--ambar:#f2bd55;--vermelho:#f07878;--azul:#72a9f7}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#14263a 0,transparent 36%),var(--fundo);color:var(--texto);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    .container{width:min(980px,calc(100% - 32px));margin:0 auto}.topo{border-bottom:1px solid var(--borda);background:#0b1220d9}.topo-interno{height:72px;display:flex;align-items:center;justify-content:space-between}
+    .marca{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.2px}.simbolo{width:36px;height:36px;border-radius:11px;background:#123d35;color:#72e3b2;display:grid;place-items:center;font-size:20px}
+    .tag{font-size:11px;color:#8da2ba;border:1px solid var(--borda);border-radius:99px;padding:5px 10px;letter-spacing:.08em}
+    main{padding:58px 0 80px}.sobretitulo{color:var(--verde);font-size:12px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+    h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.04em;margin:12px 0}h2{font-size:20px;margin:0 0 14px}p{color:var(--suave)}.intro{max-width:670px;margin-bottom:30px}
+    .painel{background:linear-gradient(145deg,#142238,#101a2b);border:1px solid var(--borda);border-radius:18px;padding:24px;box-shadow:0 18px 55px #0003}
+    label{display:block;font-size:13px;font-weight:650;margin-bottom:9px}.linha{display:flex;gap:10px}.campo{flex:1;min-width:0;background:#0b1423;border:1px solid #34465e;border-radius:10px;padding:14px 15px;color:var(--texto);font:inherit;outline:none}.campo:focus{border-color:var(--verde);box-shadow:0 0 0 3px #38c98b20}
+    button,.botao{border:0;border-radius:10px;background:var(--verde);color:#082218;padding:13px 19px;font-weight:750;font-size:14px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:hover,.botao:hover{filter:brightness(1.07)}
+    .ajuda,.rodape{font-size:12px;color:#8193a9}.erro{background:#3a2028;border:1px solid #713c48;color:#ffb6bd;padding:12px;border-radius:10px;margin-bottom:16px}
+    .grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}.cartao{background:#101b2c;border:1px solid var(--borda);border-radius:14px;padding:18px}.numero{font-size:27px;font-weight:780;letter-spacing:-.04em}.suave{color:var(--suave)}.estado{display:inline-block;border-radius:99px;padding:5px 10px;font-size:11px;font-weight:750;letter-spacing:.04em}
+    .verde{background:#123a30;color:#79e0b2}.ambar{background:#3a3020;color:#f5ce79}.vermelho{background:#40252b;color:#ff9da7}.azul{background:#1b304a;color:#9ac2ff}
+    .item{padding:15px 0;border-bottom:1px solid var(--borda)}.item:last-child{border:0}.item-topo{display:flex;justify-content:space-between;gap:12px;align-items:center}.codigo{font:12px ui-monospace,SFMono-Regular,Consolas,monospace;color:#a8bdd5;overflow-wrap:anywhere}
+    .acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.secao{margin-top:24px}.nota{border-left:3px solid var(--ambar);padding:10px 14px;background:#292619;border-radius:0 9px 9px 0;color:#d9c99e;font-size:13px}
+    @media(max-width:640px){.linha{flex-direction:column}.grade{grid-template-columns:1fr}.item-topo{align-items:flex-start;flex-direction:column}.topo-interno{height:64px}main{padding-top:38px}}
+  </style>
+</head>
+<body>
+<header class="topo"><div class="container topo-interno">
+  <div class="marca"><span class="simbolo">⌁</span><span>QuantumCheck</span></div>
+  <span class="tag">AVALIAÇÃO LOCAL</span>
+</div></header>
+<main class="container">{% block conteudo %}{% endblock %}</main>
+</body></html>

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block titulo %}Resultado — {{ resultado.resultado.alvo }}{% endblock %}
+{% block conteudo %}
+<div class="sobretitulo">Relatório de avaliação / {{ resultado.versao }}</div>
+<div class="item-topo"><div><h1 style="font-size:34px">{{ resultado.resultado.alvo }}</h1><p>Resultado da avaliação externa TLS</p></div>
+{% set classe = 'verde' if resultado.classificacao == 'PQC OBSERVADO' else ('ambar' if resultado.classificacao == 'PQC NÃO DEMONSTRADO' else 'azul') %}
+<span class="estado {{ classe }}">{{ resultado.classificacao }}</span></div>
+
+<div class="painel">
+  <h2>Conclusão executiva</h2><p>{{ resultado.explicacao }}</p>
+  <div class="nota">{{ resultado.aviso }}</div>
+</div>
+
+<section class="secao painel">
+  <h2>Evidências TLS</h2>
+  {% for nome, teste in resultado.resultado.testes_grupos.items() %}
+  <div class="item">
+    <div class="item-topo"><strong>{{ 'Mecanismo híbrido' if nome == 'hibrido' else 'Mecanismo clássico' }}</strong>
+    <span class="estado {{ 'verde' if teste.estado == 'negociado' else 'ambar' }}">{{ teste.estado|replace('_',' ')|upper }}</span></div>
+    <p class="codigo">Grupo solicitado: {{ teste.grupo_solicitado }}</p>
+    {% if teste.grupo_observado %}<p class="codigo">Grupo observado: {{ teste.grupo_observado }}</p>{% endif %}
+    <p class="ajuda">{{ teste.detalhe }}</p>
+  </div>
+  {% endfor %}
+</section>
+
+{% if resultado.resultado.certificado %}
+<section class="secao painel">
+  <h2>Certificado apresentado</h2>
+  {% set certificado = resultado.resultado.certificado %}
+  {% if certificado.identidade_certificado is defined and certificado.identidade_certificado %}
+  <div class="item-topo item"><span class="suave">Identidade do certificado (Subject)</span><span class="codigo">{{ certificado.identidade_certificado }}</span></div>
+  {% elif certificado.sujeito is defined and certificado.sujeito %}
+  <div class="item-topo item"><span class="suave">Identidade do certificado (Subject)</span><span class="codigo">{{ certificado.sujeito }}</span></div>
+  {% endif %}
+  {% if certificado.nome_comum is defined and certificado.nome_comum %}
+  <div class="item-topo item"><span class="suave">Nome comum (CN)</span><span class="codigo">{{ certificado.nome_comum }}</span></div>
+  {% endif %}
+  {% if certificado.san is defined and certificado.san %}
+  <div class="item">
+    <div class="item-topo"><strong>Nomes alternativos do certificado (SAN)</strong><span class="estado {{ 'verde' if certificado.san.presente else 'ambar' }}">{{ 'PRESENTE' if certificado.san.presente else 'AUSENTE' }}</span></div>
+    {% if certificado.san.dns %}<p class="suave">Nomes DNS</p>{% for nome_dns in certificado.san.dns %}<p class="codigo">{{ nome_dns }}</p>{% endfor %}{% endif %}
+    {% if certificado.san.ips %}<p class="suave">Endereços IP</p>{% for endereco_ip in certificado.san.ips %}<p class="codigo">{{ endereco_ip }}</p>{% endfor %}{% endif %}
+    {% if certificado.san.outros %}<p class="suave">Outras entradas SAN</p>{% for entrada in certificado.san.outros %}<p class="codigo">{{ entrada }}</p>{% endfor %}{% endif %}
+    {% if not certificado.san.presente %}<p class="ajuda">A extensão Subject Alternative Name não foi encontrada no certificado.</p>{% endif %}
+  </div>
+  {% endif %}
+  {% for chave, valor in certificado.items() %}
+    {% if chave not in ['identidade_certificado', 'sujeito', 'nome_comum', 'san'] %}
+    <div class="item-topo item"><span class="suave">{{ chave|replace('_',' ')|capitalize }}</span><span class="codigo">{{ valor }}</span></div>
+    {% endif %}
+  {% endfor %}
+  {% set familia = certificado.familia_assinatura|default('Não identificada', true) %}
+  <div class="item">
+    <strong>Como interpretar a assinatura do certificado</strong>
+    {% if familia in ['ECDSA', 'RSA', 'DSA', 'EdDSA'] %}
+    <p class="codigo">Algoritmo clássico identificado: {{ certificado.algoritmo_assinatura_completo|default(familia, true) }}</p>
+    <p class="ajuda">A assinatura do certificado ajuda a autenticar a identidade do servidor. Uma assinatura pós-quântica não foi identificada neste certificado; isso não invalida uma eventual negociação híbrida de troca de chaves mostrada acima.</p>
+    {% else %}
+    <p class="ajuda">Não foi possível classificar o algoritmo de assinatura deste certificado. Isso não confirma nem descarta o uso de uma assinatura pós-quântica.</p>
+    {% endif %}
+  </div>
+  <div class="nota"><strong>Troca de chaves e assinatura são coisas diferentes:</strong> a troca de chaves TLS ajuda a proteger a confidencialidade da sessão; a assinatura do certificado ajuda a autenticar a identidade do servidor. Esta avaliação apresenta evidências separadas para cada mecanismo.</div>
+</section>
+{% elif resultado.resultado.erro_certificado %}
+<section class="secao painel"><h2>Certificado</h2><p>{{ resultado.resultado.erro_certificado }}</p></section>
+{% endif %}
+
+<section class="secao painel">
+  <h2>Recomendações</h2>
+  {% for rec in resultado.recomendacoes %}
+  <div class="item">
+    <div class="item-topo"><strong>{{ rec.titulo }}</strong><span class="estado azul">{{ rec.prioridade }}</span></div>
+    <p>{{ rec.descricao }}</p>
+    <p class="ajuda">Referências: {{ rec.referencias|join(' · ') }}</p>
+  </div>
+  {% endfor %}
+</section>
+
+<div class="acoes">
+  <a class="botao" href="/relatorios/{{ relatorio_id }}.html">Guardar relatório HTML</a>
+  <a class="botao" style="background:#263951;color:#e5edf7" href="/relatorios/{{ relatorio_id }}.json">Exportar evidências JSON</a>
+  <a class="botao" style="background:#263951;color:#e5edf7" href="/relatorios/{{ relatorio_id }}.pdf">Exportar relatório PDF</a>
+  <a class="botao" style="background:#263951;color:#e5edf7" href="/">Nova avaliação</a>
+</div>
+<p class="rodape">Gerado em {{ resultado.gerado_em_utc }} · QuantumCheck {{ resultado.versao }}</p>
+{% endblock %}

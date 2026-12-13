@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block titulo %}Relatório QuantumCheck — {{ relatorio.resultado.alvo }}{% endblock %}
+
+{% block conteudo %}
+{# Keep optional collections safe when report data is incomplete. #}
+{% set resultado = relatorio.resultado|default({}, true) %}
+{% set testes_grupos = resultado.testes_grupos|default({}, true) %}
+{% set certificado = resultado.certificado|default(none, true) %}
+{% set recomendacoes = relatorio.recomendacoes|default([], true) %}
+{% set ip_analisado = resultado.ip_analisado|default(resultado.ip, true) %}
+{% set porta_analisada = resultado.porta|default(443, true) %}
+
+<div class="sobretitulo">Relatório técnico · QuantumCheck {{ relatorio.versao }}</div>
+
+<div class="item-topo">
+    <div>
+        <h1 style="font-size:34px">{{ resultado.alvo|default('Alvo não informado', true) }}</h1>
+        <p>Avaliação externa de preparação pós-quântica — TLS</p>
+        <p class="codigo">Endpoint: {{ ip_analisado|default('Não identificado', true) }} · Porta: {{ porta_analisada }}</p>
+    </div>
+
+    {% set classificacao = relatorio.classificacao|default('INCONCLUSIVO', true) %}
+    {% set classe = 'verde' if classificacao == 'PQC OBSERVADO' else ('ambar' if classificacao == 'PQC NÃO DEMONSTRADO' else 'azul') %}
+    <span class="estado {{ classe }}">{{ classificacao }}</span>
+</div>
+
+<section class="painel secao">
+    <h2>Conclusão executiva</h2>
+    <p>{{ relatorio.explicacao|default('Não foi possível gerar uma explicação para esta avaliação.', true) }}</p>
+    <div class="nota">{{ relatorio.aviso|default('Avaliação externa limitada aos testes executados. Não constitui certificação nem auditoria completa.', true) }}</div>
+</section>
+
+<section class="painel secao">
+    <h2>Evidências TLS</h2>
+
+    {% for nome, teste in testes_grupos.items() %}
+    {% if teste is mapping %}
+    <div class="item">
+        <div class="item-topo">
+            <strong>
+                {{ 'Mecanismo híbrido' if nome == 'hibrido' else 'Mecanismo clássico' }}
+            </strong>
+            {% set estado_teste = teste.estado|default('não informado', true) %}
+            <span class="estado {{ 'verde' if estado_teste == 'negociado' else 'ambar' }}">
+                {{ estado_teste|replace('_', ' ')|upper }}
+            </span>
+        </div>
+
+        <p class="codigo">Grupo solicitado: {{ teste.grupo_solicitado|default('Não informado', true) }}</p>
+
+        {% if teste.grupo_observado|default('', true) %}
+        <p class="codigo">Grupo observado: {{ teste.grupo_observado }}</p>
+        {% endif %}
+
+        {% if estado_teste == 'negociado' and teste.grupo_observado|default('', true) %}
+        <p class="ajuda">O grupo observado foi confirmado na negociação TLS 1.3.</p>
+        {% elif teste.detalhe|default('', true) %}
+        <p class="ajuda">{{ teste.detalhe }}</p>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="ajuda">Não foram disponibilizadas evidências de grupos TLS.</p>
+    {% endfor %}
+</section>
+
+{% if certificado is mapping %}
+<section class="painel secao">
+    <h2>Certificado apresentado</h2>
+
+    <div class="item">
+        <strong>Identidade do certificado (Subject)</strong>
+        <p class="codigo">{{ certificado.identidade_certificado|default(certificado.sujeito, true)|default('Não identificado', true) }}</p>
+    </div>
+
+    <div class="item">
+        <strong>Nome comum (CN)</strong>
+        <p class="codigo">{{ certificado.nome_comum|default('Não informado no certificado', true) }}</p>
+    </div>
+
+    {% set san = certificado.san|default({}, true) %}
+    {% if san is mapping %}
+    <div class="item">
+        <div class="item-topo">
+            <strong>Nomes alternativos (SAN)</strong>
+            {% if san.presente|default(false, true) %}
+            <span class="estado verde">PRESENTE</span>
+            {% else %}
+            <span class="estado ambar">AUSENTE</span>
+            {% endif %}
+        </div>
+
+        {% if san.presente|default(false, true) %}
+            {% set nomes_dns = san.dns|default([], true) %}
+            {% set enderecos_ips = san.ips|default([], true) %}
+            {% set outros_nomes = san.outros|default([], true) %}
+
+            {% if nomes_dns %}
+            <p class="suave">Nomes DNS</p>
+            {% for nome_dns in nomes_dns %}
+            <p class="codigo">{{ nome_dns }}</p>
+            {% endfor %}
+            {% endif %}
+
+            {% if enderecos_ips %}
+            <p class="suave">Endereços IP</p>
+            {% for endereco_ip in enderecos_ips %}
+            <p class="codigo">{{ endereco_ip }}</p>
+            {% endfor %}
+            {% endif %}
+
+            {% if outros_nomes %}
+            <p class="suave">Outras entradas SAN</p>
+            {% for outro_nome in outros_nomes %}
+            <p class="codigo">{{ outro_nome }}</p>
+            {% endfor %}
+            {% endif %}
+
+            {% if not nomes_dns and not enderecos_ips and not outros_nomes %}
+            <p class="ajuda">A extensão SAN está presente, mas não foram identificadas entradas para apresentação.</p>
+            {% endif %}
+        {% else %}
+            <p class="ajuda">O certificado apresentado não contém a extensão Subject Alternative Name.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% set cadeia = certificado.verificacao_cadeia|default({}, true) %}
+    {% if cadeia is mapping and cadeia %}
+    <div class="item">
+        <strong>Verificação da cadeia de certificação</strong>
+        <div class="item item-topo">
+            <span class="suave">Estado</span>
+            <span class="codigo">{{ cadeia.estado|default('Não informado', true) }}</span>
+        </div>
+        <div class="item item-topo">
+            <span class="suave">Hostname</span>
+            <span class="codigo">{{ 'Validado' if cadeia.hostname_validado else 'Não validado ou não informado' }}</span>
+        </div>
+        <div class="item item-topo">
+            <span class="suave">Fonte de confiança</span>
+            <span class="codigo">{{ cadeia.fonte_confianca|default('Não informada', true) }}</span>
+        </div>
+        {% if cadeia.versao_tls|default('', true) %}
+        <div class="item item-topo">
+            <span class="suave">Versão TLS</span>
+            <span class="codigo">{{ cadeia.versao_tls }}</span>
+        </div>
+        {% endif %}
+        {% if cadeia.detalhe|default('', true) %}
+        <p class="ajuda">{{ cadeia.detalhe }}</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% set campos_rotulados = {
+        'emissor': 'Emissor',
+        'validade_inicio': 'Validade — início',
+        'validade_fim': 'Validade — fim',
+        'validade_temporal': 'Validade temporal',
+        'chave_publica': 'Chave pública',
+        'algoritmo_assinatura': 'Hash da assinatura',
+        'algoritmo_assinatura_completo': 'Algoritmo de assinatura',
+        'familia_assinatura': 'Família da assinatura',
+        'algoritmo_hash_assinatura': 'Algoritmo hash da assinatura',
+        'oid_algoritmo_assinatura': 'OID do algoritmo de assinatura',
+        'numero_serie': 'Número de série',
+        'fingerprint_sha256': 'Fingerprint SHA-256'
+    } %}
+    {% for chave, rotulo in campos_rotulados.items() %}
+        {% if certificado.get(chave) is not none %}
+        <div class="item item-topo">
+            <span class="suave">{{ rotulo }}</span>
+            <span class="codigo">{{ certificado.get(chave) }}</span>
+        </div>
+        {% endif %}
+    {% endfor %}
+    {% set familia_assinatura = certificado.familia_assinatura|default('Não identificada', true) %}
+    <div class="item">
+        <strong>Assinatura do certificado</strong>
+        {% if familia_assinatura in ['ECDSA', 'RSA', 'DSA', 'EdDSA'] %}
+        <p class="codigo">Algoritmo clássico identificado</p>
+        <p class="ajuda">O certificado apresentado utiliza {{ certificado.algoritmo_assinatura_completo|default(familia_assinatura, true) }} para autenticar a identidade do servidor na cadeia de certificação.</p>
+        <p class="ajuda">Uma assinatura pós-quântica não foi identificada neste certificado. Isso não invalida a evidência de troca de chaves híbrida apresentada nas evidências TLS.</p>
+        {% else %}
+        <p class="codigo">Algoritmo de assinatura não classificado</p>
+        <p class="ajuda">Não foi possível determinar, nesta versão, se a assinatura do certificado utiliza um algoritmo pós-quântico. Não interprete este resultado como confirmação de ausência.</p>
+        {% endif %}
+    </div>
+    <div class="nota"><strong>Como interpretar:</strong> a troca de chaves TLS ajuda a proteger a confidencialidade da sessão; a assinatura do certificado ajuda a autenticar a identidade do servidor. São mecanismos diferentes e podem estar em estágios distintos de migração pós-quântica. Esta avaliação descreve apenas o certificado apresentado e as negociações realizadas.</div>
+</section>
+{% elif resultado.erro_certificado|default('', true) %}
+<section class="painel secao">
+    <h2>Certificado</h2>
+    <p>{{ resultado.erro_certificado }}</p>
+</section>
+{% endif %}
+
+<section class="painel secao">
+    <h2>Recomendações</h2>
+
+    {% for rec in recomendacoes %}
+    {% if rec is mapping %}
+    <div class="item">
+        <div class="item-topo">
+            <strong>{{ rec.titulo|default('Recomendação sem título', true) }}</strong>
+            <span class="estado azul">{{ rec.prioridade|default('Não informada', true) }}</span>
+        </div>
+
+        <p>{{ rec.descricao|default('Descrição não disponível.', true) }}</p>
+        {% set referencias = rec.referencias|default([], true) %}
+        {% if referencias %}
+        <p class="ajuda">Referências: {{ referencias|join(' · ') }}</p>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="ajuda">Não foram geradas recomendações para esta avaliação.</p>
+    {% endfor %}
+</section>
+
+<p class="rodape">
+    Gerado em {{ relatorio.gerado_em_utc|default('Data não informada', true) }} · QuantumCheck {{ relatorio.versao|default('versão não informada', true) }}
+</p>
+{% endblock %}
