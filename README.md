@@ -93,13 +93,22 @@ A positive result applies only to the public endpoint observed by the scanner. I
 
 ## Limitations
 
-- Version 0.1.0 focuses on external HTTPS/TLS assessment on port 443.
-- It does not assess SSH, DNSSEC, VPNs, internal PKI, packet captures, or encryption at rest.
-- Hybrid-group availability depends on the local OpenSSL build and the remote endpoint.
-- A failed handshake or missing negotiated-group evidence is not proof that post-quantum support is absent.
-- Certificate signatures and TLS key exchange serve different purposes and are assessed separately.
-- The tool does not discover origin servers, bypass CDNs, exploit vulnerabilities, authenticate to targets, or change target configurations.
-- The output is not a certification, compliance attestation, or official NIST score.
+QuantumCheck provides an initial external assessment of post-quantum TLS readiness. Its results are subject to the following limitations:
+
+- **Limited assessment scope:** Version 0.1.0 focuses on external HTTPS/TLS assessment on TCP port 443. It does not assess SSH, DNSSEC, VPNs, internal PKI, packet captures, or encryption at rest.
+- **Single endpoint assessment:** Only one selected endpoint is evaluated. Results do not represent the entire organization's infrastructure.
+- **Single IP selection:** The scanner validates DNS responses and selects one reachable public IP address for the assessment. It does not evaluate all resolved addresses, load balancer nodes, or geographic locations.
+- **Limited infrastructure visibility:** When a domain uses a CDN, WAF, reverse proxy, or load balancer that terminates TLS, the results describe the public TLS termination endpoint and do not establish the cryptographic configuration of the origin connection.
+- **TLS 1.3 and OpenSSL dependency:** Hybrid-group availability depends on the remote endpoint and the capabilities of the locally installed OpenSSL build.
+- **Independent negotiations:** Hybrid and classical groups are tested in separate TLS handshakes. Results do not indicate that both groups were negotiated simultaneously in one session.
+- **Inconclusive results:** A failed handshake, timeout, unsupported group, or missing negotiated-group evidence does not prove that post-quantum support is absent in other configurations or client environments.
+- **Certificate signatures are separate:** Certificate signatures and TLS key exchange serve different purposes and are assessed independently. Observing a hybrid key exchange does not mean the certificate uses a post-quantum signature algorithm.
+- **No comprehensive cryptographic inventory:** The tool does not inspect internal systems, applications, private network paths, or the organization's complete cryptographic inventory.
+- **No active exploitation or configuration changes:** QuantumCheck does not discover origin servers, bypass CDNs, exploit vulnerabilities, authenticate to targets, or modify target configurations.
+- **Time-dependent results:** DNS responses, certificates, endpoint configurations, and CDN behavior may change after an assessment.
+- **No certification or compliance guarantee:** The output is not a certification, compliance attestation, comprehensive security audit, or official NIST score.
+
+QuantumCheck is an evidence-based assessment tool intended to provide visibility into the TLS behavior actually tested. It does not guarantee post-quantum security or certify the readiness of an entire organization.
 
 ## Security and authorized use
 

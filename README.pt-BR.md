@@ -93,13 +93,22 @@ Um resultado positivo se aplica somente ao endpoint público observado pelo scan
 
 ## Limitações
 
-- A versão 0.1.0 concentra-se na avaliação externa de HTTPS/TLS na porta 443.
-- Não avalia SSH, DNSSEC, VPNs, PKI interna, capturas de pacotes ou criptografia em repouso.
-- A disponibilidade do grupo híbrido depende da compilação local do OpenSSL e do endpoint remoto.
-- Uma falha de handshake ou a ausência de evidência do grupo negociado não prova que o suporte pós-quântico esteja ausente.
-- Assinaturas de certificados e troca de chaves TLS têm funções diferentes e são avaliadas separadamente.
-- A ferramenta não descobre servidores de origem, não contorna CDNs, não explora vulnerabilidades, não tenta autenticar nos alvos e não altera configurações dos serviços avaliados.
-- Os resultados não são certificação, atestado de conformidade ou pontuação oficial do NIST.
+O QuantumCheck fornece uma avaliação externa inicial da preparação pós-quântica de endpoints TLS. Seus resultados estão sujeitos às seguintes limitações:
+
+- **Escopo limitado da avaliação:** A versão 0.1.0 concentra-se na avaliação externa de HTTPS/TLS na porta TCP 443. Não avalia SSH, DNSSEC, VPNs, PKI interna, capturas de pacotes ou criptografia de dados em repouso.
+- **Avaliação de um único endpoint:** Apenas um endpoint selecionado é avaliado. Os resultados não representam toda a infraestrutura da organização.
+- **Seleção de um único IP:** O scanner valida as respostas DNS e seleciona um endereço IP público acessível para realizar a avaliação. Não avalia todos os endereços resolvidos, nós de balanceamento de carga ou diferentes regiões geográficas.
+- **Visibilidade limitada da infraestrutura:** Quando um domínio utiliza CDN, WAF, proxy reverso ou balanceador de carga que termina a conexão TLS, os resultados descrevem o endpoint público de terminação TLS e não determinam a configuração criptográfica da conexão com o servidor de origem.
+- **Dependência do TLS 1.3 e do OpenSSL:** A disponibilidade dos grupos híbridos depende do endpoint remoto e das capacidades da versão do OpenSSL instalada localmente.
+- **Negociações independentes:** Os grupos híbrido e clássico são testados em handshakes TLS separados. Os resultados não indicam que ambos foram negociados simultaneamente na mesma sessão.
+- **Resultados inconclusivos:** Uma falha de handshake, timeout, grupo não suportado ou ausência de evidências do grupo negociado não comprova que o suporte pós-quântico esteja ausente em outras configurações ou ambientes de cliente.
+- **Assinaturas de certificados são independentes:** As assinaturas de certificados e a troca de chaves TLS possuem finalidades diferentes e são avaliadas separadamente. A observação de uma troca híbrida de chaves não significa que o certificado utilize um algoritmo de assinatura pós-quântica.
+- **Não realiza inventário criptográfico completo:** A ferramenta não inspeciona sistemas internos, aplicações, caminhos de rede privados ou todo o inventário criptográfico da organização.
+- **Não realiza exploração ativa nem altera configurações:** O QuantumCheck não descobre servidores de origem, contorna CDNs, explora vulnerabilidades, autentica-se nos alvos ou modifica configurações dos sistemas avaliados.
+- **Resultados dependentes do momento da avaliação:** Respostas DNS, certificados, configurações dos endpoints e comportamento de CDNs podem mudar após a avaliação.
+- **Não oferece certificação ou garantia de conformidade:** Os resultados não constituem certificação, atestado de conformidade, auditoria completa de segurança ou pontuação oficial do NIST.
+
+O QuantumCheck é uma ferramenta de avaliação baseada em evidências, destinada a fornecer visibilidade sobre o comportamento TLS efetivamente testado. Não garante segurança pós-quântica nem certifica a preparação de uma organização inteira.
 
 ## Segurança e uso autorizado
 
