@@ -106,3 +106,17 @@ Essas referências fornecem contexto técnico. Elas não significam que o NIST c
 ## Licença
 
 O QuantumCheck é distribuído sob a licença MIT. Consulte [LICENSE](LICENSE).
+
+## Capturas de tela
+
+### Página inicial
+![Página inicial do QuantumCheck](docs/images/01-tela-inicial.png)
+
+### Resultados da análise TLS
+![Resultados da análise TLS](docs/images/02-resultado-analise.png)
+
+### Detalhes do certificado
+![Detalhes do certificado](docs/images/03-certificado.png)
+
+### Recomendações e opções de exportação
+![Recomendações e opções de exportação](docs/images/04-recomendacoes.png)
