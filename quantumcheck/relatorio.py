@@ -269,6 +269,24 @@ def _texto_seguro(valor) -> str:
     return escape(texto)
 
 
+def _estado_certificado_exibicao(chave: str, valor) -> str:
+    """Translate certificate validation states for Portuguese report display."""
+    if not isinstance(valor, str):
+        return str(valor)
+
+    traducoes = {
+        "validade_temporal": {
+            "valido": "válido",
+            "fora_da_validade": "fora da validade",
+        },
+        "verificacao_cadeia": {
+            "valida": "válida",
+            "invalida": "inválida",
+        },
+    }
+    return traducoes.get(chave, {}).get(valor, valor)
+
+
 def _adicionar_paragrafo(elementos, texto, estilo, permitir_marcacao=False):
     """Add a paragraph while keeping external text escaped by default."""
     conteudo = str(texto) if permitir_marcacao else _texto_seguro(texto)
@@ -582,16 +600,20 @@ def gerar_conteudo_pdf(pacote: dict) -> bytes:
         for chave, rotulo in campos_rotulados.items():
             valor = certificado.get(chave)
             if valor is not None:
+                valor_exibicao = _estado_certificado_exibicao(chave, valor)
                 linhas_cert.append([
                     Paragraph(escape(rotulo), mini),
-                    Paragraph(_texto_seguro(valor), detalhe),
+                    Paragraph(_texto_seguro(valor_exibicao), detalhe),
                 ])
 
         cadeia = _mapa_seguro(certificado.get("verificacao_cadeia"))
         if cadeia:
+            estado_cadeia = _estado_certificado_exibicao(
+                "verificacao_cadeia", cadeia.get("estado")
+            )
             linhas_cert.extend([
                 [Paragraph("Verificação da cadeia", mini),
-                 Paragraph(_texto_seguro(cadeia.get("estado")), detalhe)],
+                 Paragraph(_texto_seguro(estado_cadeia), detalhe)],
                 [Paragraph("Hostname", mini),
                  Paragraph("Validado" if cadeia.get("hostname_validado") else
                            "Não validado ou não informado", detalhe)],

@@ -132,7 +132,9 @@
         <strong>Verificação da cadeia de certificação</strong>
         <div class="item item-topo">
             <span class="suave">Estado</span>
-            <span class="codigo">{{ cadeia.estado|default('Não informado', true) }}</span>
+            {% set estado_cadeia = cadeia.estado|default('Não informado', true) %}
+            {% set estado_cadeia_exibicao = 'válida' if estado_cadeia == 'valida' else ('inválida' if estado_cadeia == 'invalida' else estado_cadeia) %}
+            <span class="codigo">{{ estado_cadeia_exibicao }}</span>
         </div>
         <div class="item item-topo">
             <span class="suave">Hostname</span>
@@ -172,7 +174,11 @@
         {% if certificado.get(chave) is not none %}
         <div class="item item-topo">
             <span class="suave">{{ rotulo }}</span>
-            <span class="codigo">{{ certificado.get(chave) }}</span>
+            {% set valor_certificado = certificado.get(chave) %}
+            {% if chave == 'validade_temporal' %}
+                {% set valor_certificado = 'válido' if valor_certificado == 'valido' else ('fora da validade' if valor_certificado == 'fora_da_validade' else valor_certificado) %}
+            {% endif %}
+            <span class="codigo">{{ valor_certificado }}</span>
         </div>
         {% endif %}
     {% endfor %}
