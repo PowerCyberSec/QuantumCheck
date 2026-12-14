@@ -22,14 +22,11 @@ O QuantumCheck é uma ferramenta local para avaliação externa inicial da prepa
 ### Página inicial
 ![Página inicial do QuantumCheck](docs/images/01-tela-inicial.png)
 
-### Resultados da análise TLS
-![Resultados da análise TLS](docs/images/02-resultado-analise.png)
+### Relatório PDF — Página 1
+![Relatório QuantumCheck - Página 1](docs/images/01-relatorio-pagina-1.png)
 
-### Detalhes do certificado
-![Detalhes do certificado](docs/images/03-certificado.png)
-
-### Recomendações e opções de exportação
-![Recomendações e opções de exportação](docs/images/04-recomendacoes.png)
+### Relatório PDF — Página 2
+![Relatório QuantumCheck - Página 2](docs/images/02-relatorio-pagina-2.png)
 
 ## Requisitos
 

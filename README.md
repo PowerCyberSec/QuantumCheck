@@ -22,14 +22,11 @@ QuantumCheck is a local tool for an initial external assessment of a domain’s 
 ### Home Page
 ![QuantumCheck Home Page](docs/images/01-tela-inicial.png)
 
-### TLS Analysis Results
-![TLS Analysis Results](docs/images/02-resultado-analise.png)
+### PDF Report — Page 1
+![QuantumCheck PDF Report - Page 1](docs/images/01-relatorio-pagina-1.png)
 
-### Certificate Details
-![Certificate Details](docs/images/03-certificado.png)
-
-### Recommendations and Export Options
-![Recommendations and Export Options](docs/images/04-recomendacoes.png)
+### PDF Report — Page 2
+![QuantumCheck PDF Report - Page 2](docs/images/02-relatorio-pagina-2.png)
 
 ## Requirements
 
