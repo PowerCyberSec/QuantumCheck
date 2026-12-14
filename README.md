@@ -126,3 +126,10 @@ These references inform the technical context. They do not imply that NIST certi
 ## License
 
 QuantumCheck is distributed under the MIT License. See [LICENSE](LICENSE).
+
+## Author
+
+**Johnny Messias**  
+Cybersecurity Specialist | Creator of QuantumCheck
+
+GitHub: [@PowerCyberSec](https://github.com/PowerCyberSec)
