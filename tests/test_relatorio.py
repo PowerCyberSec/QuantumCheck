@@ -19,7 +19,7 @@ def pacote_teste():
         "aviso": "Avaliação externa limitada aos testes executados.",
         "resultado": {
             "alvo": "exemplo.com",
-            "ip_analisado": "203.0.113.10",
+            "ip_analisado": "1.1.1.1",
             "porta": 443,
             "testes_grupos": {
                 "hibrido": {
