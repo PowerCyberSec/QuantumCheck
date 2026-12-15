@@ -43,7 +43,7 @@ def test_rejects_unexpected_host(client):
 
 
 def test_rejects_non_loopback_tcp_peer():
-    remote_client = TestClient(app, client=("192.0.2.10", 54321))
+    remote_client = TestClient(app, client=("203.0.113.10", 54321))
     response = remote_client.get("/", headers={"host": "127.0.0.1:8000"})
     assert response.status_code == 403
 

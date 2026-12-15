@@ -4,12 +4,49 @@ The tests do not make real Internet connections. Network and OpenSSL
 dependencies are replaced with mocks to keep execution predictable.
 """
 
+import ipaddress
 import socket
 import subprocess
 
 import pytest
 
 from quantumcheck import scanner_tls
+
+
+class _EnderecoIPSimulado:
+    """Expose the properties used by the scanner for a controlled IP fixture."""
+
+    def __init__(self, endereco, is_global):
+        self._endereco = endereco
+        self.version = endereco.version
+        self.is_global = is_global
+
+    def __str__(self):
+        return str(self._endereco)
+
+
+def _simular_classificacao_ips(monkeypatch, classificacoes):
+    """Override global-address classification for documentation-only fixtures."""
+    ip_address_original = scanner_tls.ipaddress.ip_address
+    classificacoes_normalizadas = {
+        str(ip_address_original(endereco)): is_global
+        for endereco, is_global in classificacoes.items()
+    }
+
+    def ip_address_simulado(endereco):
+        endereco_normalizado = str(ip_address_original(endereco))
+        if endereco_normalizado in classificacoes_normalizadas:
+            return _EnderecoIPSimulado(
+                ip_address_original(endereco_normalizado),
+                classificacoes_normalizadas[endereco_normalizado],
+            )
+        return ip_address_original(endereco)
+
+    monkeypatch.setattr(
+        scanner_tls.ipaddress,
+        "ip_address",
+        ip_address_simulado,
+    )
 
 
 def _resultado_openssl(grupo, estado="negociado"):
@@ -22,13 +59,26 @@ def _resultado_openssl(grupo, estado="negociado"):
     }
 
 
-def test_resolver_destino_rejeita_endereco_privado(monkeypatch):
-    """The scanner must not connect to private or internal addresses."""
+def test_resolver_destino_rejeita_endereco_reservado(monkeypatch):
+    """The scanner must reject addresses reserved for documentation."""
 
     monkeypatch.setattr(
         scanner_tls,
         "_resolver_dns_com_limite",
-        lambda dominio: ["192.168.1.10"],
+        lambda dominio: ["198.51.100.10"],
+    )
+
+    with pytest.raises(ValueError):
+        scanner_tls._resolver_destino("exemplo.com")
+
+
+def test_resolver_destino_rejeita_endereco_privado(monkeypatch):
+    """The scanner must reject private RFC 1918 addresses."""
+
+    monkeypatch.setattr(
+        scanner_tls,
+        "_resolver_dns_com_limite",
+        lambda dominio: ["10.0.0.8"],
     )
 
     with pytest.raises(ValueError):
@@ -36,16 +86,17 @@ def test_resolver_destino_rejeita_endereco_privado(monkeypatch):
 
 
 def test_resolver_destino_aceita_endereco_publico(monkeypatch):
+    _simular_classificacao_ips(monkeypatch, {"192.0.2.10": True})
     monkeypatch.setattr(
         scanner_tls,
         "_resolver_dns_com_limite",
-        lambda dominio: ["1.1.1.1"],
+        lambda dominio: ["192.0.2.10"],
     )
     monkeypatch.setattr(
         scanner_tls, "_endereco_aceita_conexao", lambda ip: True
     )
 
-    assert scanner_tls._resolver_destino("exemplo.com") == "1.1.1.1"
+    assert scanner_tls._resolver_destino("exemplo.com") == "192.0.2.10"
 
 
 def test_resolver_destino_trata_falha_dns(monkeypatch):
@@ -64,7 +115,7 @@ def test_analisar_tls_registra_negociacao_hibrida(monkeypatch):
     monkeypatch.setattr(
         scanner_tls,
         "_resolver_destino",
-        lambda dominio: "1.1.1.1",
+        lambda dominio: "192.0.2.10",
     )
     monkeypatch.setattr(
         scanner_tls,
@@ -79,7 +130,7 @@ def test_analisar_tls_registra_negociacao_hibrida(monkeypatch):
 
     resultado = scanner_tls.analisar_tls("exemplo.com")
 
-    assert resultado["ip_analisado"] == "1.1.1.1"
+    assert resultado["ip_analisado"] == "192.0.2.10"
     assert resultado["testes_grupos"]["hibrido"]["estado"] == "negociado"
     assert (
         resultado["testes_grupos"]["hibrido"]["grupo_observado"]
@@ -95,7 +146,7 @@ def test_analisar_tls_nao_confunde_grupo_classico_com_hibrido(monkeypatch):
     monkeypatch.setattr(
         scanner_tls,
         "_resolver_destino",
-        lambda dominio: "1.1.1.1",
+        lambda dominio: "192.0.2.10",
     )
     monkeypatch.setattr(
         scanner_tls,
@@ -131,7 +182,7 @@ def test_executar_openssl_trata_timeout(monkeypatch):
 
     resultado = scanner_tls._executar_openssl(
         "exemplo.com",
-        "1.1.1.1",
+        "192.0.2.10",
         "X25519MLKEM768",
     )
 
@@ -147,7 +198,7 @@ def test_executar_openssl_trata_openssl_indisponivel(monkeypatch):
 
     resultado = scanner_tls._executar_openssl(
         "exemplo.com",
-        "1.1.1.1",
+        "192.0.2.10",
         "X25519",
     )
 
@@ -265,7 +316,7 @@ def test_validacao_certificado_classifica_falhas(
         lambda *args, **kwargs: _ConexaoSimulada(),
     )
 
-    resultado = scanner_tls._validar_certificado("exemplo.com", "1.1.1.1")
+    resultado = scanner_tls._validar_certificado("exemplo.com", "192.0.2.10")
 
     assert resultado["estado"] == "invalida"
     assert resultado["codigo_verificacao"] == codigo
@@ -286,7 +337,7 @@ def test_openssl_conexao_tls13_sem_grupo_fica_inconclusiva(monkeypatch):
 
     resultado = scanner_tls._executar_openssl(
         "exemplo.com",
-        "1.1.1.1",
+        "192.0.2.10",
         "X25519MLKEM768",
     )
 
@@ -303,7 +354,7 @@ def test_openssl_resposta_sem_handshake_e_nao_negociado(monkeypatch):
 
     resultado = scanner_tls._executar_openssl(
         "exemplo.com",
-        "1.1.1.1",
+        "192.0.2.10",
         "X25519",
     )
 
@@ -311,11 +362,15 @@ def test_openssl_resposta_sem_handshake_e_nao_negociado(monkeypatch):
     assert resultado["grupo_observado"] is None
 
 
-def test_resolver_destino_rejeita_resposta_com_ip_publico_e_privado(monkeypatch):
+def test_resolver_destino_rejeita_resposta_com_ip_publico_e_nao_publico(monkeypatch):
+    _simular_classificacao_ips(
+        monkeypatch,
+        {"192.0.2.10": True, "203.0.113.20": False},
+    )
     monkeypatch.setattr(
         scanner_tls,
         "_resolver_dns_com_limite",
-        lambda dominio: ["1.1.1.1", "10.0.0.8"],
+        lambda dominio: ["192.0.2.10", "203.0.113.20"],
     )
 
     with pytest.raises(ValueError, match="não público"):
@@ -327,7 +382,7 @@ def test_resolver_dns_usa_prazo_total_configurado(monkeypatch):
 
     class RespostasSimuladas:
         def addresses(self):
-            return iter(["1.1.1.1", "2606:4700:4700::1111"])
+            return iter(["192.0.2.10", "2001:db8::10"])
 
     class ResolvedorSimulado:
         def __init__(self, configure=True):
@@ -342,7 +397,7 @@ def test_resolver_dns_usa_prazo_total_configurado(monkeypatch):
 
     resultado = scanner_tls._resolver_dns_com_limite("exemplo.com")
 
-    assert resultado == ["1.1.1.1", "2606:4700:4700::1111"]
+    assert resultado == ["192.0.2.10", "2001:db8::10"]
     assert chamadas["lifetime"] == scanner_tls.TEMPO_LIMITE_DNS_SEGUNDOS
     assert chamadas["family"] == socket.AF_UNSPEC
     assert chamadas["raise_on_no_answer"] is False
@@ -434,10 +489,14 @@ def test_executar_openssl_encerra_processo_apos_timeout(monkeypatch):
 
 def test_resolver_destino_pula_ipv6_sem_rota_e_seleciona_ipv4(monkeypatch):
     """The scanner should fall back to a reachable public address."""
+    _simular_classificacao_ips(
+        monkeypatch,
+        {"2001:db8::20": True, "198.51.100.20": True},
+    )
     monkeypatch.setattr(
         scanner_tls,
         "_resolver_dns_com_limite",
-        lambda dominio: ["2606:4700:3033::6815:1586", "172.67.198.214"],
+        lambda dominio: ["2001:db8::20", "198.51.100.20"],
     )
     tentativas = []
 
@@ -449,15 +508,19 @@ def test_resolver_destino_pula_ipv6_sem_rota_e_seleciona_ipv4(monkeypatch):
         scanner_tls, "_endereco_aceita_conexao", simular_conectividade
     )
 
-    assert scanner_tls._resolver_destino("exemplo.com") == "172.67.198.214"
-    assert tentativas == ["2606:4700:3033::6815:1586", "172.67.198.214"]
+    assert scanner_tls._resolver_destino("exemplo.com") == "198.51.100.20"
+    assert tentativas == ["2001:db8::20", "198.51.100.20"]
 
 
 def test_resolver_destino_falha_quando_nenhum_ip_e_acessivel(monkeypatch):
+    _simular_classificacao_ips(
+        monkeypatch,
+        {"192.0.2.10": True, "2001:db8::10": True},
+    )
     monkeypatch.setattr(
         scanner_tls,
         "_resolver_dns_com_limite",
-        lambda dominio: ["1.1.1.1", "2606:4700:4700::1111"],
+        lambda dominio: ["192.0.2.10", "2001:db8::10"],
     )
     monkeypatch.setattr(
         scanner_tls, "_endereco_aceita_conexao", lambda ip: False
@@ -468,10 +531,11 @@ def test_resolver_destino_falha_quando_nenhum_ip_e_acessivel(monkeypatch):
 
 
 def test_resolver_destino_valida_todos_os_ips_antes_de_testar_conectividade(monkeypatch):
+    _simular_classificacao_ips(monkeypatch, {"192.0.2.10": True})
     monkeypatch.setattr(
         scanner_tls,
         "_resolver_dns_com_limite",
-        lambda dominio: ["1.1.1.1", "192.168.1.10"],
+        lambda dominio: ["192.0.2.10", "198.51.100.10"],
     )
     chamadas = []
     monkeypatch.setattr(
